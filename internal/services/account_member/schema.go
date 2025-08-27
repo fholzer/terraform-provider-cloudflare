@@ -14,7 +14,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
-	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 var _ resource.ResourceWithConfigValidators = (*AccountMemberResource)(nil)
@@ -47,10 +46,19 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured()},
 				Default:       stringdefault.StaticString("pending"),
 			},
-			"roles": schema.ListAttribute{
+			"roles": schema.ListNestedAttribute{
 				Description: "Array of roles associated with this member.",
+				Computed:    true,
 				Optional:    true,
-				ElementType: types.StringType,
+				CustomType:  customfield.NewNestedObjectListType[AccountMemberRolesModel](ctx),
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"id": schema.StringAttribute{
+							Description: "Role identifier.",
+							Required:    true,
+						},
+					},
+				},
 			},
 			"policies": schema.ListNestedAttribute{
 				Description: "Array of policies associated with this member.",
