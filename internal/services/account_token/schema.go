@@ -6,6 +6,7 @@ import (
 	"context"
 
 	"github.com/cloudflare/terraform-provider-cloudflare/internal/customfield"
+	"github.com/cloudflare/terraform-provider-cloudflare/internal/customvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -14,6 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 )
 
 var _ resource.ResourceWithConfigValidators = (*AccountTokenResource)(nil)
@@ -84,10 +86,16 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 								},
 							},
 						},
-						"resources": schema.MapAttribute{
+						"resources": schema.DynamicAttribute{
 							Description: "A list of resource names that the policy applies to.",
 							Required:    true,
-							ElementType: types.StringType,
+							Validators: []validator.Dynamic{
+								customvalidator.AllowedSubtypes(
+									basetypes.MapType{ElemType: basetypes.StringType{}},
+									basetypes.MapType{ElemType: basetypes.MapType{ElemType: basetypes.StringType{}}},
+								),
+							},
+							CustomType: customfield.NormalizedDynamicType{},
 						},
 					},
 				},

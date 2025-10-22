@@ -6,6 +6,7 @@ import (
 	"context"
 
 	"github.com/cloudflare/terraform-provider-cloudflare/internal/customfield"
+	"github.com/cloudflare/terraform-provider-cloudflare/internal/customvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -13,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 )
 
 var _ datasource.DataSourceWithConfigValidators = (*AccountTokensDataSource)(nil)
@@ -149,11 +151,16 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 											},
 										},
 									},
-									"resources": schema.MapAttribute{
+									"resources": schema.DynamicAttribute{
 										Description: "A list of resource names that the policy applies to.",
 										Computed:    true,
-										CustomType:  customfield.NewMapType[types.String](ctx),
-										ElementType: types.StringType,
+										Validators: []validator.Dynamic{
+											customvalidator.AllowedSubtypes(
+												basetypes.MapType{ElemType: basetypes.StringType{}},
+												basetypes.MapType{ElemType: basetypes.MapType{ElemType: basetypes.StringType{}}},
+											),
+										},
+										CustomType: customfield.NormalizedDynamicType{},
 									},
 								},
 							},
